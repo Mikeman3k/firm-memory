@@ -2,6 +2,8 @@
 
 ![Firm Memory web UI](ui-screenshot.png)
 
+**One-page memo:** [PrimaryOS: getting from "real but modest" to a learning loop](memo/PrimaryOS-memo.pdf)
+
 A small working prototype of one piece of an AI operating system for a venture firm:
 **capture what people say in calls, keep it permissioned, and make it askable, with
 receipts.**
