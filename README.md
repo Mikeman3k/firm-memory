@@ -1,5 +1,7 @@
 # Firm Memory
 
+![Firm Memory web UI](ui-screenshot.png)
+
 A small working prototype of one piece of an AI operating system for a venture firm:
 **capture what people say in calls, keep it permissioned, and make it askable, with
 receipts.**
