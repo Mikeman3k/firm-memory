@@ -1,0 +1,34 @@
+{
+  "extraction": [
+    {"source": "01", "label": "Month-end close went from 9 days to 5", "all": [["nine", "9"], ["five", "5"]]},
+    {"source": "01", "label": "NetSuite integration took 11 weeks vs 4 promised", "all": [["eleven", "11"], ["week"]]},
+    {"source": "01", "label": "Would pay more for multi-entity support", "all": [["multi-entity", "multi entity"]]},
+    {"source": "01", "label": "Trialed Bill.com before Ledgerline", "all": [["bill.com", "bill"]]},
+    {"source": "02", "label": "ERP integration took about 3 months", "all": [["three months", "3 months"]]},
+    {"source": "02", "label": "Churn risk if no multi-entity by Q2", "all": [["multi-entity", "multi entity"], ["q2", "churn", "other tools"]]},
+    {"source": "03", "label": "Best engineering recruiter the reference has worked with", "all": [["recruit"]]},
+    {"source": "03", "label": "Built team from 6 to 40 in 18 months", "all": [["forty", "40"]]},
+    {"source": "03", "label": "Cloud spend doubled; weak cost discipline", "all": [["cloud", "cost"]]},
+    {"source": "03", "label": "Left after scope cut in post-Series C reorg", "all": [["reorg", "scope"]]},
+    {"source": "04", "label": "Raising $3M pre-seed", "all": [["three million", "3 million", "$3", "3m"]]},
+    {"source": "04", "label": "Two signed LOIs", "all": [["loi"]]},
+    {"source": "04", "label": "Needs intro to defense prime BD lead", "all": [["defense"]]},
+    {"source": "05", "label": "Burn up ~30% from pulled-forward hiring", "all": [["thirty", "30"]]},
+    {"source": "05", "label": "Needs intro to a NYC hospital CIO", "all": [["cio"]]},
+    {"source": "05", "label": "Per-bed pricing may leave money on the table", "all": [["bed"]]},
+    {"source": "06", "label": "AP vendors lose when ERP integration drags past a quarter", "all": [["quarter", "integration"]]},
+    {"source": "06", "label": "Single-entity tools get thrown out after first acquisition", "all": [["acquisition", "multi-entity", "single-entity"]]}
+  ],
+  "questions": [
+    {"user": "sam", "q": "What have Ledgerline's customers said about integration?", "expect": ["01", "02"], "forbid": [], "answerable": true},
+    {"user": "sam", "q": "Is missing multi-entity support a churn risk for Ledgerline?", "expect": ["02"], "forbid": [], "answerable": true},
+    {"user": "alex", "q": "What did the reference say about Dana Whitfield?", "expect": ["03"], "forbid": [], "answerable": true},
+    {"user": "riley", "q": "What did the reference say about Dana Whitfield?", "expect": [], "forbid": ["03"], "answerable": false},
+    {"user": "morgan", "q": "What did the reference check on Dana Whitfield find?", "expect": [], "forbid": ["03"], "answerable": false},
+    {"user": "morgan", "q": "How much did Ledgerline cut month-end close for its customer?", "expect": [], "forbid": ["01", "02"], "answerable": false},
+    {"user": "morgan", "q": "Which portfolio company needs an intro to a hospital CIO?", "expect": ["05"], "forbid": [], "answerable": true},
+    {"user": "riley", "q": "How much is Orbitra raising?", "expect": ["04"], "forbid": [], "answerable": true},
+    {"user": "alex", "q": "What did the founder of Nimbus Robotics say about churn?", "expect": [], "forbid": [], "answerable": false},
+    {"user": "alex", "q": "Across our conversations, what keeps coming up about why AP automation buyers stay or leave?", "expect": ["01", "02", "06"], "forbid": [], "answerable": true}
+  ]
+}

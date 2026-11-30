@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Firm Memory</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#16181d; --muted:#626a78; --line:#e3e6eb; --bg:#f7f8fa; --card:#fff;
+          --accent:#1f5eff; --ok:#137a3f; --warn:#a24b00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+         color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px;
+           padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; }
+  header small { color:var(--muted); }
+  main { display:grid; grid-template-columns: 1.2fr 1fr; gap:20px; padding:20px 24px; max-width:1300px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 12px; }
+  textarea, input, select { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line);
+         border-radius:7px; background:#fff; }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin:8px 0; }
+  button { font:inherit; padding:8px 14px; border-radius:7px; border:1px solid var(--accent);
+           background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border-color:var(--line); padding:3px 9px; font-size:13px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .answer { margin-top:14px; padding:14px; background:#f3f6ff; border-radius:8px; white-space:pre-wrap; }
+  .answer.none { background:#fff7ef; }
+  .cite { margin-top:10px; padding:10px 12px; border-left:3px solid var(--accent); background:#fafbfc; font-size:14px; }
+  .cite q { color:var(--ink); }
+  .meta { color:var(--muted); font-size:12.5px; }
+  .fact { padding:10px 0; border-top:1px solid var(--line); }
+  .fact:first-child { border-top:0; }
+  .tag { display:inline-block; font-size:11.5px; padding:1px 7px; border-radius:10px; background:#eef1f5; color:var(--muted); margin-right:4px; }
+  .tag.partners { background:#fdecec; color:#9b1c1c; } .tag.deal { background:#fff4e0; color:var(--warn); } .tag.firm { background:#e8f6ee; color:var(--ok); }
+  .actions { margin-top:4px; display:flex; gap:6px; }
+  #facts { max-height:70vh; overflow:auto; }
+  .status { color:var(--muted); font-size:13px; margin-left:8px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Firm Memory</h1><small>Prototype. Sample data only. Runs locally on Ollama.</small></div>
+  <label>Viewing as <select id="user"></select></label>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Ask the firm</h2>
+      <textarea id="q" placeholder="e.g. What have Ledgerline's customers said about integration?"></textarea>
+      <div style="margin-top:8px"><button id="ask">Ask</button><span class="status" id="askStatus"></span></div>
+      <div id="answer"></div>
+    </section>
+    <section style="margin-top:20px">
+      <h2>Capture a conversation</h2>
+      <div class="row">
+        <input id="title" placeholder="Title">
+        <select id="kind"><option>customer_call</option><option>founder_call</option><option>reference_check</option><option>portfolio_checkin</option><option>operator_conversation</option></select>
+        <input id="deal" placeholder="Deal (e.g. ledgerline)">
+        <select id="vis"><option value="firm">Whole firm</option><option value="deal">Deal team</option><option value="partners">Partners only</option></select>
+      </div>
+      <textarea id="text" placeholder="Paste transcript or notes. Speaker: words, one per line."></textarea>
+      <div style="margin-top:8px"><button id="ingest">Capture</button><span class="status" id="ingStatus"></span></div>
+      <div id="ingOut"></div>
+    </section>
+  </div>
+  <section>
+    <h2>What you can see</h2>
+    <div class="meta" style="margin-bottom:8px">Confirm, correct or reject facts. Rejected facts stop being used; corrections keep the original in history.</div>
+    <div id="facts"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const post = (u, b) => fetch(u, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b)}).then(r => r.json());
+const user = () => $("user").value;
+
+async function loadUsers() {
+  const us = await fetch("/api/users").then(r => r.json());
+  $("user").innerHTML = us.map(u => `<option value="${u.id}">${esc(u.name)} (${u.role}${u.deals.length ? ": " + u.deals.join(", ") : ""})</option>`).join("");
+  $("user").onchange = () => { $("answer").innerHTML = ""; loadFacts(); };
+  loadFacts();
+}
+
+async function loadFacts() {
+  const fs = await fetch("/api/facts?user=" + user()).then(r => r.json());
+  $("facts").innerHTML = fs.map(f => `
+    <div class="fact" id="fact${f.id}">
+      <div><span class="tag ${f.visibility}">${f.visibility}${f.visibility === "deal" ? ": " + esc(f.deal) : ""}</span>
+           <span class="tag">${esc(f.kind)}</span>${f.status === "corrected" ? '<span class="tag">corrected</span>' : ""}</div>
+      <div>[F${f.id}] ${esc(f.statement)}</div>
+      <div class="meta">"${esc(f.quote)}" · ${esc(f.title)} · ${esc(f.date)}</div>
+      <div class="actions">
+        <button class="ghost" onclick="fb(${f.id},'confirm')">Confirm</button>
+        <button class="ghost" onclick="fb(${f.id},'correct')">Correct</button>
+        <button class="ghost" onclick="fb(${f.id},'reject')">Reject</button>
+      </div>
+    </div>`).join("") || '<div class="meta">Nothing visible to this user yet.</div>';
+}
+
+async function fb(id, action) {
+  let note = "";
+  if (action === "correct") { note = prompt("Corrected statement:"); if (!note) return; }
+  const r = await post("/api/feedback", {user: user(), fact: id, action, note});
+  if (r.error) alert(r.error);
+  loadFacts();
+}
+
+$("ask").onclick = async () => {
+  const q = $("q").value.trim(); if (!q) return;
+  $("ask").disabled = true; $("askStatus").textContent = "Thinking on the local model...";
+  const t0 = Date.now();
+  const r = await post("/api/ask", {user: user(), q});
+  $("ask").disabled = false; $("askStatus").textContent = `${((Date.now() - t0) / 1000).toFixed(0)}s`;
+  if (r.error) { $("answer").innerHTML = `<div class="answer none">${esc(r.error)}</div>`; return; }
+  const used = (r.facts || []).filter(f => r.citations.includes(f.id));
+  $("answer").innerHTML = `<div class="answer ${r.answerable ? "" : "none"}">${esc(r.answer)}</div>` +
+    (r.invalid_citations?.length ? `<div class="meta">Warning: model cited facts it wasn't given (${r.invalid_citations.join(", ")}); removed.</div>` : "") +
+    used.map(f => `<div class="cite"><b>[F${f.id}]</b> <q>${esc(f.quote)}</q><div class="meta">${esc(f.person)} · ${esc(f.title)} · ${esc(f.date)} · <span class="tag ${f.visibility}">${f.visibility}</span></div></div>`).join("");
+};
+
+$("ingest").onclick = async () => {
+  const b = {user: user(), title: $("title").value || "Untitled conversation", kind: $("kind").value,
+             date: new Date().toISOString().slice(0, 10), deal: $("deal").value || "none",
+             visibility: $("vis").value, text: $("text").value};
+  if (!b.text.trim()) return;
+  $("ingest").disabled = true; $("ingStatus").textContent = "Extracting facts on the local model (about a minute)...";
+  const r = await post("/api/ingest", b);
+  $("ingest").disabled = false;
+  if (r.error) { $("ingStatus").textContent = r.error; return; }
+  $("ingStatus").textContent = `${r.kept.length} facts captured, ${r.dropped.length} dropped (quote not found in transcript) · ${r.seconds}s`;
+  $("ingOut").innerHTML = r.kept.map(f => `<div class="cite">[F${f.id}] ${esc(f.statement)}<div class="meta">"${esc(f.quote)}"</div></div>`).join("");
+  loadFacts();
+};
+loadUsers();
+</script>
+</body>
+</html>

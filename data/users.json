@@ -1,0 +1,30 @@
+{
+ "alex": {
+  "name": "Alex Rivera",
+  "role": "partner",
+  "deals": [
+   "ledgerline",
+   "kestrel",
+   "orbitra"
+  ]
+ },
+ "sam": {
+  "name": "Sam Chen",
+  "role": "principal",
+  "deals": [
+   "ledgerline"
+  ]
+ },
+ "morgan": {
+  "name": "Morgan Lee",
+  "role": "platform",
+  "deals": [
+   "kestrel"
+  ]
+ },
+ "riley": {
+  "name": "Riley Ortiz",
+  "role": "analyst",
+  "deals": []
+ }
+}
