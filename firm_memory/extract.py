@@ -73,6 +73,11 @@ def _norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+NUMBER_WORDS = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+                "twelve", "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "million",
+                "billion", "half", "double", "twice", "percent"}
+
+
 def ground(quote, text, threshold=0.85):
     """True if the quote (nearly) appears verbatim in the source text and is
     long enough to mean something (4+ words)."""
@@ -81,6 +86,11 @@ def ground(quote, text, threshold=0.85):
         return False
     if q in t:
         return True
+    # A near match may differ in small words, never in numbers: "nine days to two" is not a
+    # quote of "nine days to five".
+    t_words = set(t.split())
+    if any(w not in t_words for w in q.split() if w.isdigit() or w in NUMBER_WORDS):
+        return False
     m = difflib.SequenceMatcher(None, q, t, autojunk=False).find_longest_match(0, len(q), 0, len(t))
     return m.size / len(q) >= threshold
 

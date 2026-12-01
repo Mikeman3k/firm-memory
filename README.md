@@ -1,5 +1,7 @@
 # Firm Memory
 
+[![tests](https://github.com/Mikeman3k/firm-memory/actions/workflows/tests.yml/badge.svg)](https://github.com/Mikeman3k/firm-memory/actions/workflows/tests.yml)
+
 ![Firm Memory web UI](ui-screenshot.png)
 
 **One-page memo:** [PrimaryOS: getting from "real but modest" to a learning loop](memo/PrimaryOS-memo.pdf)
@@ -11,6 +13,30 @@ receipts.**
 Built by Michael Trainor, with an AI coding agent, as a work sample for the Primary
 Venture Partners Head of AI role. All companies, people and conversations in `data/`
 are made up.
+
+## What this shows
+
+- **The problem:** a venture firm learns most of what it knows in calls (customers, references, founders), and that knowledge lives in individual notebooks. It can't be searched, and a reference check can't safely be shared with the whole team.
+- **What it does:** turns call transcripts into facts that each quote their source, lets people ask questions in plain English, and answers with citations back to who said what and when.
+- **Why it's safe to let a model run it:** permissions are checked in the database *before* anything reaches the model, so it never sees a fact the asker isn't allowed to see. A fact whose quote isn't really in the transcript is never used, and any citation the model invents is caught and shown, not kept.
+- **How it's measured:** on 6 sample conversations, 0 errors in 116 permission checks, 0 leaks into retrieval, 17 of 18 hand-labelled key facts captured, and 10 of 10 questions correctly answered or declined. Unit tests for the rules run on every change.
+- **Private by default:** free local models on a laptop (Llama 3.1 8B and nomic-embed-text via Ollama), Python standard library only, one SQLite file.
+
+## How it works
+
+```mermaid
+flowchart LR
+    T["Call transcript<br/>(customer, reference, founder...)"] --> X["Local model<br/>extracts facts + quotes"]
+    X --> G{"Quote really in<br/>the transcript?<br/>(code check)"}
+    G -->|yes| DB[("SQLite<br/>facts + visibility<br/>firm / deal / partners")]
+    G -->|no| U["Stored as ungrounded,<br/>never used"]
+    Q["Question from a user"] --> P{"Permission filter<br/>in SQL, before retrieval"}
+    DB --> P
+    P --> R["Search over only<br/>what this user may see"]
+    R --> A["Local model writes<br/>a cited answer, or declines"]
+    A --> C{"Citations checked<br/>in code"}
+    C --> O["Answer with [F12] links<br/>to quote, speaker, date"]
+```
 
 ## What it does
 
@@ -80,6 +106,8 @@ No cloud calls and no third-party Python packages. The database is one SQLite fi
 
 Results from the last run are in `evals/report.md`.
 
+The model-free rules (permissions, grounding, the fallback quote, feedback, citation filtering) also have unit tests in `tests/`, run by GitHub Actions on every push: `python -m pytest`. Writing those tests caught a real bug: a near-match quote that changed a number ("nine days to two" for "nine days to five") still counted as grounded. Near matches now have to keep every number exactly, and the eval results above were re-run after the fix with no loss.
+
 ## What it deliberately isn't
 
 - Not connected to real systems. In a firm this would sit behind the tools people
@@ -98,4 +126,9 @@ firm_memory/  llm.py (Ollama client) · store.py (SQLite + access rule + feedbac
               answer.py (cited answers) · cli.py · app.py + ui.html (web UI)
 data/         users.json · sources/*.md (sample conversations)
 evals/        gold.json · run_evals.py · report.md
+tests/        test_rules.py (no model needed)
 ```
+
+## License
+
+MIT. Built with an AI coding agent at my direction.

@@ -2,3 +2,4 @@ firm_memory.db
 __pycache__/
 *.log
 .DS_Store
+.pytest_cache/
